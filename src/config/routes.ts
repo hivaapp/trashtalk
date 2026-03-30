@@ -1,0 +1,16 @@
+export const ROUTES = {
+  HOME: '/',
+  LOGIN: '/login',
+  SIGNUP: '/signup',
+  FORGOT_PASSWORD: '/forgot-password',
+  RESET_PASSWORD: '/reset-password',
+  VERIFY_EMAIL: '/verify-email',
+  DASHBOARD: '/dashboard',
+  DASHBOARD_HOME: '/dashboard',
+  DASHBOARD_HISTORY: '/dashboard/history',
+  DASHBOARD_ACCOUNT: '/dashboard/account',
+  CALL_QUEUE: '/call/queue',
+  CALL_ACTIVE: '/call/active',
+  CALL_POST: '/call/post',
+  NOT_FOUND: '*',
+} as const;

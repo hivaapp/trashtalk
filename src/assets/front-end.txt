@@ -1,0 +1,2052 @@
+
+
+# 🔥 RAGEROOM — Complete Front-End Prompt: Authentication, Dashboard & Account System
+
+### Extending the Landing Page Design System into the Full Authenticated Experience
+
+---
+
+## Overview & User Flow Architecture
+
+```
+LANDING PAGE
+    │
+    ├── "Start Roasting" / "Find a Sparring Partner" / "TAP TO CALL"
+    │         │
+    │         ▼
+    │   ┌─────────────────────┐
+    │   │   AUTH MODAL/PAGE    │
+    │   │                     │
+    │   │  ┌───────┬────────┐ │
+    │   │  │ LOGIN │ SIGNUP │ │
+    │   │  └───────┴────────┘ │
+    │   │                     │
+    │   │  Email + Password   │
+    │   │  OR                 │
+    │   │  Google OAuth       │
+    │   │  OR                 │
+    │   │  Apple OAuth        │
+    │   │                     │
+    │   │  Forgot Password    │
+    │   └─────────────────────┘
+    │              │
+    │         ▼ (Success)
+    │
+    ▼
+┌──────────────────────────────────────────┐
+│           DASHBOARD (Post-Login)          │
+│                                          │
+│  ┌──────────────────────────────────┐    │
+│  │      TOP NAVIGATION BAR          │    │
+│  │  Logo · Dashboard · Account · ●  │    │
+│  └──────────────────────────────────┘    │
+│                                          │
+│  ┌──────────────────────────────────┐    │
+│  │     HERO CALL SECTION            │    │
+│  │     [Giant Call Button]          │    │
+│  │     Queue status · Live stats    │    │
+│  └──────────────────────────────────┘    │
+│                                          │
+│  ┌──────────────────────────────────┐    │
+│  │     CALL HISTORY                 │    │
+│  │     List of previous calls       │    │
+│  │     Duration · Rating · Date     │    │
+│  └──────────────────────────────────┘    │
+│                                          │
+│  ┌──────────────────────────────────┐    │
+│  │     ACCOUNT / SETTINGS           │    │
+│  │     Subscription · Language      │    │
+│  │     Logout · Delete Account      │    │
+│  └──────────────────────────────────┘    │
+└──────────────────────────────────────────┘
+```
+
+---
+
+## Design System Continuity
+
+**Every screen in the authenticated experience uses the EXACT same design tokens established in the landing page prompt.** This means:
+
+- Same color palette (`#0D0D1A` backgrounds, `#FF6B2C` accents, `#1C1C3A` card surfaces, etc.)
+- Same typography (Clash Display for display, Syne for headings, Inter for body, JetBrains Mono for labels)
+- Same border treatments, border-radius values, shadow styles
+- Same interaction patterns (hover scales, color shifts, scroll animations)
+- Same noise texture overlay on backgrounds
+- Same ambient glow effects where appropriate
+
+**The authenticated experience should feel like walking deeper into the same building** — not like opening a different app.
+
+---
+
+---
+
+# PART 1: AUTHENTICATION SYSTEM
+
+---
+
+## 1.1 — Auth Trigger Behavior
+
+**When does auth appear?**
+
+Any CTA on the landing page that implies starting a call triggers the auth flow. Specifically:
+
+- "Start Roasting" (navbar)
+- "Find a Sparring Partner" (hero)
+- "TAP TO CALL" (hero call button)
+- "Join the queue →" (live pulse bar)
+- "TAP TO CALL" (final CTA section)
+- "Start for free" (pricing card)
+- "Upgrade to Rager" (pricing card)
+
+**How does auth appear?**
+
+**On Desktop:** A modal overlay. The landing page dims behind it (background overlay `#0D0D1A` at 80% opacity with `backdrop-filter: blur(12px)`). The modal slides up from the bottom and fades in simultaneously — `translateY(40px) → translateY(0)`, `opacity: 0 → 1`, duration 400ms, ease `cubic-bezier(0.16, 1, 0.3, 1)`.
+
+**On Mobile:** Full-screen page takeover. The auth screen replaces the viewport entirely. Slides in from the right (like a native mobile navigation push). Back arrow in top-left returns to landing page.
+
+**Important:** If the user clicked "Upgrade to Rager" specifically, the auth flow should carry that intent — after successful auth, they should land on the Account/Subscription page with the upgrade modal pre-opened. Store the intent in URL params or session state.
+
+---
+
+## 1.2 — Auth Modal / Page Structure
+
+### Container
+
+**Desktop Modal:**
+- Width: 480px
+- Min-height: fit-content
+- Background: `#1C1C3A`
+- Border: 1px `#2A2A4E`
+- Border-radius: 24px
+- Box-shadow: `0 32px 80px rgba(0,0,0,0.6)`
+- Padding: 48px 40px
+- Centered on screen (both axes)
+- Close button top-right: a 40px circle, transparent background, white `×` icon (Inter, 20px). Hover: background `#2A2A4E`.
+
+**Mobile Full-Screen:**
+- Background: `#0D0D1A` (matches page background)
+- Full viewport
+- Padding: 32px 24px
+- Content vertically centered with `justify-content: center`
+- Top-left: back arrow icon (white, 24px). Tapping returns to landing page.
+- No border, no border-radius, no shadow (it IS the page)
+
+---
+
+### Header Area (Inside Auth Container)
+
+**Logo/Wordmark:** "RageRoom" — Clash Display Bold, 24px. "Rage" in `#FF6B2C`, "Room" in white. Centered.
+
+Below logo, 8px gap:
+**Contextual tagline** — Inter Regular, 14px, `#6B6B85`, centered.
+- If coming from a call CTA: *"Sign in to start roasting"*
+- If coming from upgrade CTA: *"Sign in to unlock Rager mode"*
+- Default: *"Welcome back to the chaos"*
+
+Below tagline, 32px gap.
+
+---
+
+### Auth Tab Switcher
+
+Two tabs side by side, centered. This is how users toggle between Login and Sign Up.
+
+**Tab Container:**
+- Width: 100% of the auth container content area
+- Height: 48px
+- Background: `#13132B`
+- Border-radius: 12px
+- Padding: 4px
+- Display: flex
+
+**Each Tab:**
+- Width: 50%
+- Height: 40px
+- Border-radius: 10px
+- Text centered: Inter Semibold, 14px
+- Transition: all 200ms ease
+
+**Inactive Tab:**
+- Background: transparent
+- Text color: `#6B6B85`
+- Hover: text color `#B8B8CC`
+
+**Active Tab:**
+- Background: `#FF6B2C`
+- Text color: `#0D0D1A`
+- Box-shadow: `0 2px 12px rgba(255,107,44,0.3)`
+
+Tab labels: **"Log In"** and **"Sign Up"**
+
+Switching tabs: the active tab background slides from one side to the other with a smooth `translateX` animation (200ms). The form below cross-fades — outgoing form fades out and slides left, incoming form fades in and slides in from the right. Duration 300ms. This feels like a native tab switch.
+
+Below tabs, 32px gap.
+
+---
+
+## 1.3 — Sign Up Form
+
+### Social Auth Buttons (Primary — Show First)
+
+Two buttons stacked vertically with 12px gap between them:
+
+**"Continue with Google"**
+- Full width
+- Height: 52px
+- Background: `#FFFFFF`
+- Border-radius: 12px
+- Border: none
+- Text: Inter Semibold, 15px, `#1A1A1A`
+- Left-aligned Google "G" logo (original colors), 20px, with 16px gap before text
+- Hover: background `#F5F5F5`, box-shadow `0 2px 12px rgba(255,255,255,0.1)`
+- Active/pressed: scale 0.98
+
+**"Continue with Apple"**
+- Full width
+- Height: 52px
+- Background: `#0D0D1A` (on desktop modal) or `#1C1C3A` (on mobile)
+- Border: 1px `#2A2A4E`
+- Border-radius: 12px
+- Text: Inter Semibold, 15px, `#FFFFFF`
+- Left-aligned Apple logo (white), 20px
+- Hover: border-color `#FF6B2C33`, background lightens slightly to `#1C1C3A`
+
+---
+
+### Divider
+
+Full width, 32px vertical margin.
+A horizontal line with text in the center:
+
+The line: 1px `#2A2A4E`, extends to fill available width on both sides.
+Center text: `"or"` — Inter Regular, 13px, `#6B6B85`, with 16px horizontal padding and background matching the auth container (to "cut" through the line).
+
+---
+
+### Email/Password Form Fields
+
+**Form Structure (Sign Up):**
+
+Three fields stacked with 16px gap:
+
+#### Field 1 — Display Name
+
+**Label:** `"Display name"` — Inter Medium, 13px, `#B8B8CC`, positioned above the input with 6px gap. This label is always visible (not a placeholder-as-label pattern).
+
+**Input:**
+- Full width
+- Height: 52px
+- Background: `#13132B`
+- Border: 1.5px solid `#2A2A4E`
+- Border-radius: 12px
+- Padding: 0 16px
+- Font: Inter Regular, 15px, `#FFFFFF` (input text)
+- Placeholder: `"What should strangers call you?"` — `#6B6B85`
+- Caret color: `#FF6B2C`
+
+**Input States:**
+
+| State | Border | Background | Additional |
+|---|---|---|---|
+| Default | `#2A2A4E` | `#13132B` | — |
+| Hover | `#3A3A5E` | `#13132B` | — |
+| Focus | `#FF6B2C` | `#13132B` | Box-shadow: `0 0 0 3px rgba(255,107,44,0.15)` |
+| Error | `#FF3D3D` | `#13132B` | Box-shadow: `0 0 0 3px rgba(255,61,61,0.15)` |
+| Success | `#00E5A0` | `#13132B` | Tiny green check icon appears inside input, right side |
+
+**Transition:** All state changes 200ms ease.
+
+**Helper text / Error messages:** Below the input, 4px gap. Inter Regular, 12px.
+- Helper: `#6B6B85` — e.g., *"This is how you'll appear to other ragers"*
+- Error: `#FF3D3D` — e.g., *"Display name is required"*
+
+**Character limit note:** Small counter on the right side of the label row: `"0/20"` in JetBrains Mono 11px, `#6B6B85`. Updates as user types. Turns `#FF3D3D` if exceeded.
+
+#### Field 2 — Email
+
+**Label:** `"Email"`
+**Input:** Same styling as above.
+**Placeholder:** `"your@email.com"`
+**Validation:**
+- Real-time email format validation (on blur or after 500ms debounce)
+- Error: *"Please enter a valid email address"*
+- If email already exists (after server check on blur): *"This email is already registered. Try logging in?"* — with "logging in" as an orange text link that switches to the Login tab.
+
+#### Field 3 — Password
+
+**Label:** `"Password"`
+**Input:** Same styling. Type `password`.
+**Placeholder:** `"At least 8 characters"`
+**Right side of input:** A show/hide toggle icon — eye icon (open/closed), 20px, `#6B6B85`. Tap toggles `type` between `password` and `text`.
+
+**Password Strength Indicator:** Below the input, a horizontal bar system:
+
+- Container: full width, height 4px, background `#2A2A4E`, border-radius 2px
+- Fill bar: border-radius 2px, width changes based on strength, animated transition 300ms
+
+| Strength | Width | Color | Label |
+|---|---|---|---|
+| Empty | 0% | — | — |
+| Weak | 25% | `#FF3D3D` | *"Weak — like your roasts will be"* |
+| Fair | 50% | `#FF8C42` | *"Getting there"* |
+| Good | 75% | `#FFD700` | *"Solid"* |
+| Strong | 100% | `#00E5A0` | *"Unroastable"* |
+
+The label appears to the right of the bar in JetBrains Mono 11px, color matching the bar. The witty "weak" message adds personality.
+
+**Password requirements** (shown below strength bar as a mini checklist, visible only when input is focused or has content):
+- `✓` or `✗` icon (12px) + text in Inter 12px
+- `8+ characters` — turns green `#00E5A0` when met, gray `#6B6B85` when not
+- `One uppercase letter`
+- `One number or symbol`
+
+Each requirement transitions from gray to green with a subtle scale pulse (1.0 → 1.1 → 1.0) when satisfied.
+
+---
+
+### Terms Agreement
+
+Below the form fields, 20px gap.
+
+A checkbox + text:
+
+**Checkbox:** Custom styled. 20px square, border-radius 6px, border 1.5px `#2A2A4E`, background `#13132B`.
+- Checked state: background `#FF6B2C`, border `#FF6B2C`, white checkmark icon inside (animated — draws in with a stroke animation, 200ms).
+- Hover (unchecked): border `#3A3A5E`.
+
+**Text:** Inter Regular, 13px, `#6B6B85`:
+*"I agree to the [Terms of Service] and [Privacy Policy] and consent to consensual verbal sparring"*
+
+The bracketed items are links in `#FF6B2C` that open in new tabs. The last part ("consensual verbal sparring") adds brand voice.
+
+---
+
+### Submit Button
+
+Below terms, 24px gap.
+
+**"Create Account"** button:
+- Full width
+- Height: 56px (taller than standard — this is THE button)
+- Background: `#FF6B2C`
+- Border-radius: 14px
+- Text: Inter Semibold, 16px, `#0D0D1A`
+- Box-shadow: `0 4px 24px rgba(255,107,44,0.3)`
+
+**States:**
+
+| State | Treatment |
+|---|---|
+| Default | As described above |
+| Hover | Background `#CC4A15`, shadow `0 8px 32px rgba(255,107,44,0.4)`, scale 1.01 |
+| Disabled (form incomplete) | Background `#FF6B2C` at 40% opacity, no shadow, cursor `not-allowed` |
+| Loading | Text replaced by a spinning loader — a small circle (20px) with a 2px white arc that rotates. Background stays orange. Button is disabled during loading. |
+| Error | Button shakes horizontally (translateX -4px → 4px → -2px → 2px → 0, 400ms). Then error message appears below. |
+
+**Error Display (General):**
+If server returns an error, a banner appears directly below the button with 12px gap:
+- Background: `#FF3D3D15`
+- Border: 1px `#FF3D3D33`
+- Border-radius: 10px
+- Padding: 12px 16px
+- Icon: ⚠️ or alert triangle in `#FF3D3D`, 16px
+- Text: Inter Regular, 13px, `#FF3D3D`
+- Message: Dynamic from server — e.g., *"Something went wrong. Please try again."*
+- Slides down and fades in: `translateY(-8px) → 0`, `opacity 0 → 1`, 200ms
+
+---
+
+### Bottom Link
+
+Below everything, 24px gap, centered:
+
+*"Already have an account? [Log in]"* — Inter Regular, 14px, `#6B6B85`. "Log in" is `#FF6B2C`, clickable, switches to Login tab.
+
+---
+
+## 1.4 — Login Form
+
+**Identical container, header, and social auth buttons as Sign Up.**
+
+The tab switcher shows "Log In" as active.
+
+### Form Fields
+
+Two fields only:
+
+#### Email
+Same styling as sign-up email field.
+Placeholder: `"your@email.com"`
+
+#### Password
+Same styling as sign-up password field (with show/hide toggle).
+Placeholder: `"Enter your password"`
+No strength indicator. No requirements checklist.
+
+---
+
+### Remember Me + Forgot Password Row
+
+Below password field, 16px gap. A row with two items, justified `space-between`:
+
+**Left — Remember Me Checkbox:**
+Same custom checkbox as terms agreement, but smaller (18px).
+Label: *"Remember me"* — Inter Regular, 13px, `#B8B8CC`.
+
+**Right — Forgot Password Link:**
+*"Forgot password?"* — Inter Regular, 13px, `#FF6B2C`.
+Hover: underline appears.
+Click: transitions the modal content to the Forgot Password flow (see Section 1.5).
+
+---
+
+### Submit Button
+
+**"Log In"** — Same button styling as sign-up, same states (hover, disabled, loading, error).
+
+---
+
+### Bottom Link
+
+*"Don't have an account? [Sign up]"* — Same treatment, switches to Sign Up tab.
+
+---
+
+## 1.5 — Forgot Password Flow
+
+**Triggered by clicking "Forgot password?" on the login form.**
+
+The modal content cross-fades to a new state. The tab switcher disappears. A back arrow appears at the top-left of the content area.
+
+### Step 1 — Enter Email
+
+**Icon:** A large lock icon (48px) in `#FF6B2C`, centered at the top.
+
+**Title:** Syne Bold, 22px, white, centered: **"Reset your password"**
+
+**Subtitle:** Inter Regular, 14px, `#B8B8CC`, centered:
+*"Enter your email and we'll send you a reset link"*
+
+**Email Input:** Same styling as login email field.
+
+**Submit Button:** **"Send Reset Link"** — full width, orange filled button, same styling.
+
+**Back Link:** *"← Back to login"* — Inter 14px, `#FF6B2C`. Transitions back to login form.
+
+---
+
+### Step 2 — Confirmation (After Submit)
+
+Modal content transitions again:
+
+**Icon:** A large email/envelope icon (48px) with an orange checkmark overlay, centered.
+
+**Title:** **"Check your inbox"** — Syne Bold, 22px, white.
+
+**Subtitle:** *"We've sent a password reset link to [user@email.com]. It expires in 15 minutes."*
+
+Below, a muted note:
+*"Didn't receive it? Check spam or [try again]."*
+"try again" is an `#FF6B2C` link that returns to Step 1 with the email pre-filled.
+
+**Button:** **"Back to Login"** — ghost button (white border, white text), returns to login form.
+
+---
+
+### Step 3 — Reset Password Page (Separate URL)
+
+When the user clicks the link in the email, they land on a dedicated page: `/reset-password?token=xxxxx`
+
+Full-page layout (not modal). Same dark background as the rest of the app.
+
+Content centered on screen, max-width 480px:
+
+**Logo:** RageRoom wordmark at top, centered.
+
+**Title:** **"Set a new password"**
+
+**Two fields:**
+1. **"New password"** — with full strength indicator and requirements checklist
+2. **"Confirm password"** — validates match in real-time. If mismatch: error message *"Passwords don't match"* in `#FF3D3D`
+
+**Button:** **"Reset Password"** — orange filled button.
+
+**Success State:** After successful reset, the form is replaced with:
+- Green checkmark icon (48px, `#00E5A0`)
+- Title: **"Password updated!"**
+- Subtitle: *"Your new password is set. Time to get back to roasting."*
+- Button: **"Go to Login"** — orange filled, navigates to login.
+
+---
+
+## 1.6 — Email Verification Flow (Post Sign-Up)
+
+After successful sign-up, the user needs to verify their email.
+
+**Option A — Inline Verification (Recommended):**
+
+After sign-up form submission succeeds, the modal content transitions to:
+
+**Icon:** Email icon with a pulsing orange dot (same pulse animation as live indicators).
+
+**Title:** **"Verify your email"**
+
+**Subtitle:** *"We've sent a 6-digit code to [user@email.com]"*
+
+**Code Input:** Six individual square input boxes, side by side (OTP-style input):
+- Each box: 52px × 56px, background `#13132B`, border 1.5px `#2A2A4E`, border-radius 10px
+- Font: Clash Display Bold, 24px, white, centered
+- Gap between boxes: 10px
+- Auto-advance: when user types a digit, focus automatically moves to the next box
+- Paste support: pasting a 6-digit code fills all boxes simultaneously
+- Focus state: the focused box gets `#FF6B2C` border and orange glow shadow
+- Error state: all boxes shake and borders turn `#FF3D3D` briefly
+
+**Resend Code:** Below the inputs, 24px gap:
+*"Didn't receive it? [Resend code]"* — "Resend code" in `#FF6B2C`.
+After clicking resend: text changes to *"Code resent! ✓"* in `#00E5A0` for 3 seconds, then reverts. Include a 60-second cooldown — during which the link is disabled and shows: *"Resend available in 47s"* with a countdown in `#6B6B85`.
+
+**Verify Button:** **"Verify & Start Roasting"** — orange filled. After successful verification, a celebratory micro-moment:
+
+- All six code boxes briefly turn `#00E5A0` border
+- A quick burst animation (subtle — like a ring expanding from the center)
+- The modal content transitions to a welcome state for 2 seconds:
+  - Title: **"You're in. 🔥"**
+  - Subtitle: *"Let's find someone to roast."*
+- Then auto-redirects to the Dashboard
+
+---
+
+## 1.7 — Auth Loading & Transition to Dashboard
+
+After successful authentication (login or sign-up + verification):
+
+**Transition Animation:**
+
+1. The auth modal (desktop) or auth page (mobile) fades out: `opacity 1 → 0`, 200ms
+2. Brief pause: 100ms
+3. The entire viewport fills with `#0D0D1A`
+4. The RageRoom wordmark appears centered, fades in (same as preloader treatment)
+5. Below wordmark: *"Loading your rage..."* — Inter 14px, `#6B6B85`
+6. A thin orange progress bar (2px) fills horizontally below the text, 1 second
+7. The screen transitions: wordmark moves up and shrinks to become the dashboard navbar logo
+8. Dashboard content fades and slides in from below
+
+Total transition duration: ~2 seconds. Feels intentional and branded, never broken.
+
+---
+
+---
+
+# PART 2: DASHBOARD — THE AUTHENTICATED HOME
+
+---
+
+## 2.1 — Dashboard Layout Architecture
+
+**The Dashboard is a single-page application view with three main tabs/sections accessible via navigation:**
+
+1. **Home** (default) — Call button + Quick stats + Recent calls
+2. **History** — Full call history log
+3. **Account** — Profile, subscription, settings, danger zone
+
+**Layout System:**
+
+**Desktop (≥1024px):**
+- Sidebar navigation on the left: 260px wide, fixed position, full viewport height
+- Main content area: fills remaining width, scrollable
+- Max content width: 840px, centered within the content area with comfortable margins
+- Content padding: 48px vertical, 40px horizontal from content area edges
+
+**Tablet (768-1023px):**
+- Sidebar collapses to an icon-only sidebar: 72px wide, with tooltips on hover
+- Main content area fills remaining space
+
+**Mobile (<768px):**
+- No sidebar
+- Bottom tab bar navigation: 64px tall, fixed bottom, three tabs
+- Main content is full-width with 24px horizontal padding
+- Top bar with logo and notification area
+
+---
+
+## 2.2 — Dashboard Navigation
+
+### Desktop Sidebar
+
+**Container:**
+- Width: 260px
+- Height: 100vh
+- Position: fixed, left
+- Background: `#13132B`
+- Border-right: 1px `#2A2A4E`
+- Padding: 32px 20px
+- Display: flex, flex-direction: column, justify-content: space-between
+
+**Top Section:**
+
+**Logo:** "RageRoom" wordmark — Clash Display Bold, 20px. "Rage" `#FF6B2C`, "Room" white. Padding-bottom 40px.
+
+**Navigation Items:**
+
+Each nav item is a row:
+- Height: 48px
+- Border-radius: 12px
+- Padding: 0 16px
+- Display: flex, align-items: center
+- Gap: 14px (between icon and label)
+- Cursor: pointer
+- Transition: all 200ms ease
+- Margin-bottom: 4px
+
+**Item Icon:** 22px, stroke-based line icon
+**Item Label:** Inter Medium, 15px
+
+**States:**
+
+| State | Background | Icon Color | Text Color |
+|---|---|---|---|
+| Default | transparent | `#6B6B85` | `#6B6B85` |
+| Hover | `#1C1C3A` | `#B8B8CC` | `#B8B8CC` |
+| Active | `#FF6B2C15` | `#FF6B2C` | `#FFFFFF` |
+
+Active state also has a left accent bar: 3px wide, `#FF6B2C`, border-radius 2px, positioned on the left edge of the item.
+
+**Navigation Items:**
+
+1. **🏠 Home** — Icon: house outline. Default active tab.
+2. **📋 History** — Icon: clock with arrow (history).
+3. **👤 Account** — Icon: user circle outline.
+
+**Divider:** Below the three main nav items, 24px gap, then a thin line `#2A2A4E`.
+
+**Below divider — Quick Stats Mini-Section:**
+
+Title: `"TODAY'S STATS"` — JetBrains Mono 10px, `#6B6B85`, uppercase, letter-spacing 0.1em.
+
+Below, three mini stat rows (no click action, just informational):
+
+```
+🎙 Calls made:     3
+⏱  Total time:     12m 45s
+🔥 Avg rating:     4.2 / 5
+```
+
+Each row: Inter Regular 13px. Label in `#6B6B85`, value in `#B8B8CC`. The icon is a small emoji (14px). Rows have 8px vertical gap.
+
+---
+
+**Bottom Section:**
+
+**User Profile Chip:**
+A horizontal row at the bottom of the sidebar:
+- Height: 56px
+- Background: `#1C1C3A`
+- Border-radius: 14px
+- Padding: 10px 14px
+- Display: flex, align-items: center, gap: 12px
+
+**Avatar:** 36px circle. Background: `#FF6B2C25` (soft orange). Inside: the first letter of the user's display name, Syne Bold 16px, `#FF6B2C`. (No actual profile photo — this is an anonymous app.)
+
+**Info:**
+- Display name: Inter Medium, 14px, white. One line, truncated with ellipsis if too long.
+- Plan badge: below the name. Tiny pill — either `"FREE"` (background `#2A2A4E`, text `#6B6B85`, JetBrains Mono 10px) or `"PRO"` (background `#FF6B2C25`, text `#FF6B2C`).
+
+**Menu Dots:** On the far right of the chip: three vertical dots (⋮) in `#6B6B85`, 18px. Hover: `#B8B8CC`. Clicking opens a small dropdown menu directly above the chip:
+
+**Dropdown Menu:**
+- Width: 200px
+- Background: `#1C1C3A`
+- Border: 1px `#2A2A4E`
+- Border-radius: 12px
+- Box-shadow: `0 8px 32px rgba(0,0,0,0.4)`
+- Padding: 8px
+
+Items inside:
+1. **"Account Settings"** — navigates to Account tab
+2. **Divider** (1px `#2A2A4E`)
+3. **"Log out"** — text in `#FF3D3D`. Icon: door with arrow, `#FF3D3D`.
+
+Each item: 40px height, border-radius 8px, padding 0 12px. Hover: background `#2A2A4E`.
+
+---
+
+### Mobile Bottom Tab Bar
+
+**Container:**
+- Height: 64px (plus safe area inset for notched phones — `padding-bottom: env(safe-area-inset-bottom)`)
+- Position: fixed, bottom 0
+- Width: 100%
+- Background: `#13132B` at 95% opacity
+- `backdrop-filter: blur(20px)`
+- Border-top: 1px `#2A2A4E`
+- Display: flex, justify-content: space-around
+- z-index: 1000
+
+**Three Tabs:**
+
+Each tab:
+- Flex: 1
+- Display: flex, flex-direction: column, align-items: center, justify-content: center
+- Gap: 4px
+- Tap target: full width and height of the tab area
+
+**Tab Icon:** 24px, centered
+**Tab Label:** Inter Medium, 11px, centered
+
+| State | Icon Color | Label Color |
+|---|---|---|
+| Inactive | `#6B6B85` | `#6B6B85` |
+| Active | `#FF6B2C` | `#FF6B2C` |
+
+Active tab also has a small indicator dot (4px circle, `#FF6B2C`) positioned above the icon (or the icon has a subtle glow: `filter: drop-shadow(0 0 6px rgba(255,107,44,0.4))`).
+
+Tabs: **Home** · **History** · **Account**
+
+**Tab transitions:** Switching tabs cross-fades content with a subtle slide direction based on tab position (left tab → content slides right-to-left, etc.). Duration 250ms.
+
+---
+
+### Mobile Top Bar
+
+Since mobile has no sidebar, a top bar provides the logo and secondary actions:
+
+- Height: 56px
+- Background: `#0D0D1A`
+- Padding: 0 24px
+- Display: flex, align-items: center, justify-content: space-between
+- Border-bottom: 1px `#2A2A4E`
+- Position: sticky, top 0
+- z-index: 999
+
+**Left:** RageRoom wordmark, 18px.
+**Right:** User avatar circle (32px, same as sidebar treatment). Tapping opens a small dropdown with "Account Settings" and "Log out".
+
+---
+
+## 2.3 — Home Tab (Default Dashboard View)
+
+**This is where users land after login. It's designed to get them to ONE action: making a call.**
+
+### 2.3.1 — Welcome Header
+
+At the top of the content area:
+
+**Greeting:** Syne Bold, 28px desktop / 24px mobile, white:
+**"Hey, [DisplayName] 🔥"**
+
+The emoji is in the actual text. The display name is dynamic.
+
+**Subtitle:** Inter Regular, 16px, `#B8B8CC`:
+Dynamic based on time of day:
+- Morning: *"Early rage hits different. Who's your first victim?"*
+- Afternoon: *"Afternoon slump? Let's turn it into a roast."*
+- Evening: *"Prime roasting hours. The queue is hot."*
+- Late night: *"Can't sleep? Might as well yell at someone."*
+
+This adds personality and makes the dashboard feel alive.
+
+Below greeting, 32px gap.
+
+---
+
+### 2.3.2 — The Call Button (CENTRAL FEATURE)
+
+**This is the absolute centerpiece of the dashboard. It dominates the layout.**
+
+**Desktop:** Centered in the content area, occupying significant vertical space.
+**Mobile:** Also centered, takes up most of the above-the-fold content.
+
+**Container:**
+- A card/section: background `#1C1C3A`, border 1px `#2A2A4E`, border-radius 24px
+- Padding: 48px (desktop), 32px (mobile)
+- Text-align: center
+- Box-shadow: `0 12px 40px rgba(0,0,0,0.3)`
+- Ambient glow: large radial gradient behind the card, `#FF6B2C` at 4% opacity, 400px radius, centered — the card seems to radiate warmth
+
+**Inside the Card:**
+
+**Status Indicator:**
+A small pill badge at the top, centered:
+- Background: `#00E5A015`
+- Border: 1px `#00E5A033`
+- Border-radius: 100px
+- Padding: 6px 16px
+- Content: pulsing green dot (6px, `#00E5A0`) + `"RageRoom is live"` — JetBrains Mono 12px, `#00E5A0`
+
+**The Call Button (Same Iconic Design from Landing Page):**
+Below the status, 32px gap. Centered.
+
+The exact same layered call button from the landing page hero:
+- Layer 1: Outermost pulse ring, 280px diameter (slightly smaller than landing page to fit the card)
+- Layer 2: Second pulse ring, 220px
+- Layer 3: Static inner ring, 180px
+- Layer 4: Glow halo
+- Layer 5: The button itself — 140px diameter circle, `#FF6B2C` background, white phone icon (48px), tilted 135°
+
+Below button: **"TAP TO CALL"** — Syne Bold, 18px, white
+Below that: *"connect with a stranger instantly"* — JetBrains Mono 12px, `#6B6B85`
+
+**Queue Info:** Below the button area, 24px gap. A row of two stats, centered, with a subtle divider between them:
+
+`14 in queue` · `~12s avg wait`
+
+Numbers in `#FF6B2C` (Clash Display, 20px), labels in `#B8B8CC` (Inter 13px). The divider is a 1px vertical line, `#2A2A4E`, 20px tall.
+
+---
+
+### 2.3.3 — Call Button Click Behavior (UPGRADE PROMPT)
+
+**This is the critical UX fork:**
+
+**If user is on FREE plan and has calls remaining today:**
+- Button click initiates the normal call flow
+- The card transitions (same as landing page call button press behavior): rings dissolve, button morphs to "Connecting..." pill, glow shifts to green
+
+**If user is on FREE plan and has hit their daily limit:**
+OR
+**If the feature they're trying to access requires Pro (e.g., extended call, rematch):**
+
+**→ The Upgrade Modal appears.**
+
+---
+
+### 2.3.4 — Upgrade Modal
+
+**Trigger:** Clicking the call button when an upgrade is needed.
+
+**Appearance:** Same modal overlay treatment as the auth modal — dims background, slides up.
+
+**Modal Container:**
+- Width: 520px desktop, full-width mobile (minus 32px margin)
+- Background: `#1C1C3A`
+- Border: 2px `#FF6B2C` (the orange border signals this is important/premium)
+- Border-radius: 24px
+- Box-shadow: `0 32px 80px rgba(0,0,0,0.6), 0 0 60px rgba(255,107,44,0.1)`
+- Padding: 48px 40px desktop, 32px 24px mobile
+
+**Close Button:** Top-right, same as auth modal.
+
+**Content:**
+
+**Emoji/Icon:** A large 🔥 emoji or custom flame icon, 48px, centered. Or: a locked padlock icon with an orange gradient, 48px.
+
+**Title:** Syne Bold, 28px, white, centered:
+**"Upgrade to keep roasting"**
+
+**Subtitle:** Inter Regular, 16px, `#B8B8CC`, centered:
+
+Dynamic based on the trigger:
+- Hit daily limit: *"You've used all your free calls today. Ragers get unlimited calls, longer sessions, and priority matching."*
+- Extended call: *"Want more than 5 minutes? Ragers get up to 30 minutes per call."*
+- Rematch: *"Want to call the same person again? That's a Rager-only feature."*
+- Generic: *"Unlock the full RageRoom experience for less than a coffee."*
+
+**Price Highlight:** Below subtitle, 24px gap. Centered.
+
+**"$4.99"** — Clash Display Bold, 48px, white.
+`"/month"` — Inter 14px, `#6B6B85`, baseline-aligned.
+
+Below price: *"Cancel anytime. No contracts. No judgment."* — Inter 13px, `#6B6B85`.
+
+**Features List:** Below price section, 24px gap. Left-aligned list:
+
+Each feature row:
+- `✓` checkmark icon, 16px, `#FF6B2C`
+- Feature text: Inter Regular, 15px, `#B8B8CC`
+- Gap between icon and text: 12px
+- Vertical gap between rows: 12px
+
+Features:
+- ✓ Unlimited calls per day
+- ✓ Up to 30 minutes per call
+- ✓ Rematch — call the same person again
+- ✓ Priority queue matching
+- ✓ Rage Stats dashboard
+- ✓ Early access to new features
+
+**CTA Buttons:** Below features, 32px gap.
+
+**Primary:** **"Upgrade to Rager — $4.99/mo"** — full width, 56px height, `#FF6B2C` background, `#0D0D1A` text, border-radius 14px, box-shadow glow. Same hover treatment as all orange buttons.
+
+**Secondary:** **"Maybe later"** — centered text link below the button, 16px gap. Inter 14px, `#6B6B85`. Hover: `#B8B8CC`. Clicking dismisses the modal and returns to dashboard.
+
+**Urgency/Social Proof Line:** Below the secondary link, 16px gap:
+*"🔥 847 people upgraded this week"* — JetBrains Mono 12px, `#6B6B85`.
+
+---
+
+### 2.3.5 — Recent Calls (Quick Preview on Home Tab)
+
+Below the call button card, 48px gap.
+
+**Section Header Row:**
+Left: **"Recent calls"** — Syne Bold, 20px, white.
+Right: **"View all →"** — Inter 14px, `#FF6B2C`. Navigates to the History tab.
+
+**Last 3 Calls:** Displayed as compact cards/rows stacked vertically with 8px gap.
+
+Each call row:
+- Background: `#1C1C3A`
+- Border: 1px `#2A2A4E`
+- Border-radius: 14px
+- Padding: 16px 20px
+- Display: flex, align-items: center, justify-content: space-between
+- Hover: border-color `#FF6B2C33`, `translateY(-2px)`, cursor pointer
+- Click: expands or navigates to detail view in History tab
+
+**Left Side of Row:**
+- **Opponent identifier:** "Stranger #4821" — Inter Medium, 15px, white. The number is randomly assigned and unique per call. It's NOT the other person's display name (anonymity preserved).
+- Below: call date/time — `"Today, 3:42 PM"` or `"Yesterday, 11:15 AM"` or `"Dec 12, 2024"` — Inter Regular, 13px, `#6B6B85`.
+
+**Center:**
+- Call duration: `"4:32"` — JetBrains Mono 14px, `#B8B8CC`. With a small clock icon preceding it, `#6B6B85`, 14px.
+
+**Right Side:**
+- Rating (if rated): 1-5 flame icons 🔥 in `#FF6B2C`. Unrated flames are `#2A2A4E` (outlined/dimmed).
+- If not rated: `"Rate"` link in `#FF6B2C`, Inter 13px.
+
+**Empty State:** If the user has no calls yet:
+
+The recent calls section shows an empty state card:
+- Same card styling but centered content
+- Icon: a phone with a question mark, 48px, `#6B6B85`
+- Title: *"No calls yet"* — Syne Bold, 18px, `#B8B8CC`
+- Subtitle: *"Your call history will appear here after your first roast"* — Inter 14px, `#6B6B85`
+- CTA: *"Make your first call ↑"* — Inter 14px, `#FF6B2C`, linking/scrolling to the call button
+
+---
+
+---
+
+# PART 3: CALL HISTORY TAB
+
+---
+
+## 3.1 — History Page Layout
+
+**Header:**
+**"Call History"** — Syne Bold, 28px, white.
+Subtitle: *"Every stranger you've ever yelled at. For the memories."* — Inter Regular, 16px, `#6B6B85`.
+
+---
+
+## 3.2 — Filters & Sorting Bar
+
+Below the header, 24px gap. A horizontal bar:
+
+**Left — Filter Chips:**
+Horizontal row of small pill-shaped filter buttons:
+
+| Chip | Default State |
+|---|---|
+| **All** | Active (filled `#FF6B2C`, text `#0D0D1A`) |
+| **This Week** | Inactive (`#1C1C3A` bg, `#6B6B85` text, `#2A2A4E` border) |
+| **This Month** | Inactive |
+| **Rated 🔥🔥🔥🔥🔥** | Inactive |
+
+Chip styling:
+- Height: 36px
+- Border-radius: 100px (fully rounded)
+- Padding: 0 16px
+- Font: Inter Medium, 13px
+- Gap between chips: 8px
+- Hover (inactive): border-color `#3A3A5E`, text `#B8B8CC`
+- Active: `#FF6B2C` background, `#0D0D1A` text
+- Only one active at a time (radio behavior)
+- On mobile: horizontally scrollable row
+
+**Right — Sort Dropdown:**
+A small dropdown: `"Sort by: Newest"` — Inter 13px, `#B8B8CC`, with a chevron-down icon.
+Dropdown on click: compact menu (180px wide) with options:
+- Newest first ✓
+- Oldest first
+- Longest duration
+- Highest rated
+
+Dropdown styling: same as user profile dropdown (dark card, border, shadow, rounded).
+
+---
+
+## 3.3 — Call History List
+
+A vertical list of call cards. Each card represents one completed call.
+
+**Card Design:**
+- Background: `#1C1C3A`
+- Border: 1px `#2A2A4E`
+- Border-radius: 16px
+- Padding: 24px
+- Margin-bottom: 12px
+- Hover: border-color `#FF6B2C33`, `translateY(-2px)`, box-shadow `0 8px 24px rgba(0,0,0,0.2)`
+- Transition: 200ms ease
+- Clickable — expands to show details (accordion style) or opens a detail panel
+
+**Card Content — Collapsed State:**
+
+**Row Layout (Desktop):** flex, space-between, align-items center.
+
+| Element | Position | Style |
+|---|---|---|
+| **Opponent ID** | Left | "Stranger #4821" — Inter Medium, 16px, white |
+| **Call Date** | Left (below ID) | "Dec 15, 2024 · 3:42 PM" — Inter Regular, 13px, `#6B6B85` |
+| **Duration** | Center | "4:32" — JetBrains Mono 16px, `#B8B8CC`, with ⏱ icon |
+| **Rating** | Center-Right | 🔥🔥🔥🔥🔥 (or 🔥🔥🔥⬡⬡ for 3/5) — 16px each |
+| **Plan Badge** | Right | "FREE" or "PRO" pill badge — same as profile chip |
+| **Expand Arrow** | Far Right | Chevron-down, `#6B6B85`, 16px. Rotates 180° on expand. |
+
+**Mobile Row Layout:** Two rows stacked:
+- Top: Stranger ID + Date on left, Duration on right
+- Bottom: Rating on left, Plan badge on right, expand chevron far right
+
+---
+
+**Card Content — Expanded State (Accordion):**
+
+When the card is clicked/tapped, it smoothly expands to reveal additional details. The expansion animation: height auto transition with `max-height` trick, 300ms ease. Content fades in with a 100ms delay.
+
+**Expanded Content:**
+
+A thin divider line `#2A2A4E` separates the collapsed content from the expanded content. Below it, 16px padding:
+
+**Detail Grid — Two columns on desktop, single on mobile:**
+
+**Left Column — Call Details:**
+
+| Label | Value |
+|---|---|
+| **Started** | "3:42:15 PM" |
+| **Ended** | "3:46:47 PM" |
+| **Duration** | "4m 32s" |
+| **Plan Used** | "Free (5 min limit)" or "Pro (30 min limit)" |
+| **Queue Wait** | "8 seconds" |
+| **Your Rating** | Editable flame rating (see below) |
+
+Labels: JetBrains Mono 11px, `#6B6B85`, uppercase.
+Values: Inter Regular, 14px, `#B8B8CC`.
+
+**Right Column — Actions:**
+
+A vertical stack of action buttons:
+
+1. **"Rate this call"** (if unrated) — Small filled orange button. Opens the rating interface inline.
+   OR **"Update rating"** (if already rated) — Ghost button with orange text.
+
+2. **"Request rematch"** — Ghost button. If FREE user: shows a lock icon (🔒) and tooltip *"Pro feature"*. Clicking opens the upgrade modal.
+
+3. **"Report issue"** — Text link, Inter 13px, `#6B6B85`. Hover: `#FF3D3D`. Opens a report modal (see Section 3.5).
+
+---
+
+### Rating Interface (Inline)
+
+When "Rate this call" is clicked, the rating area expands:
+
+**Five flame icons** in a horizontal row, 32px each, with 8px gap:
+- Unrated: `#2A2A4E` (outline style, dimmed)
+- On hover: flames up to and including the hovered one turn `#FF6B2C` with a slight scale-up (1.15). A subtle glow appears.
+- On click: the selected rating "locks in." A brief burst animation on the selected flame (like a pulse outward). The rating text below updates.
+
+Below the flames: dynamic text based on rating:
+| Rating | Text |
+|---|---|
+| 1 🔥 | *"Meh. Like arguing with a ChatGPT bot."* |
+| 2 🔥🔥 | *"They tried. Bless their heart."* |
+| 3 🔥🔥🔥 | *"Decent sparring partner."* |
+| 4 🔥🔥🔥🔥 | *"That one stung. In a good way."* |
+| 5 🔥🔥🔥🔥🔥 | *"Absolutely unhinged. I need a rematch."* |
+
+Text: Inter 14px, `#6B6B85`, italic. Transitions with a cross-fade on change.
+
+**"Save rating"** — small orange button. After save: button turns green briefly (`#00E5A0`) with text "Saved ✓", then collapses the rating interface.
+
+---
+
+## 3.4 — Pagination / Load More
+
+If the user has many calls:
+
+**Option A (Preferred) — Infinite Scroll with Load More:**
+After the initial 20 calls are displayed, a **"Load more calls"** button appears centered:
+- Ghost button, Inter Medium 14px, `#B8B8CC`, white border
+- Hover: border `#FF6B2C`, text `#FF6B2C`
+- Loading state: text changes to "Loading..." with a small spinner
+
+**Option B — Page Numbers:**
+A compact pagination row at the bottom:
+`← Previous · 1 · 2 · 3 · ... · 12 · Next →`
+Numbers: Inter 14px. Active page: `#FF6B2C` background pill. Others: `#6B6B85`.
+
+---
+
+## 3.5 — Report Modal
+
+Triggered by "Report issue" on a call card.
+
+**Modal (same styling as upgrade modal but smaller — 440px width):**
+
+**Title:** **"Report an issue"** — Syne Bold, 22px, white.
+
+**Subtitle:** *"We take safety seriously. Let us know what happened."*
+
+**Radio Options:**
+A vertical list of selectable options, each in a row:
+
+| Option |
+|---|
+| ○ Hate speech or discrimination |
+| ○ Threats or genuinely harmful language |
+| ○ Shared personal information |
+| ○ Continued after I asked to stop |
+| ○ Other |
+
+**Radio button styling:**
+- 20px circle, border 2px `#2A2A4E`, background transparent
+- Selected: inner circle fill `#FF6B2C` (10px), border `#FF6B2C`
+- Label: Inter Regular, 15px, `#B8B8CC`, next to radio with 12px gap
+
+**Optional text area** (appears when "Other" is selected or always visible below):
+- Label: *"Additional details (optional)"*
+- Textarea: same input styling as form fields. 120px height. Placeholder: *"Tell us more..."*
+- Max 500 characters. Counter in bottom-right: JetBrains Mono 11px, `#6B6B85`.
+
+**Submit Button:** **"Submit Report"** — filled orange button.
+
+**After submission:** Modal content transitions to confirmation:
+- ✅ Checkmark icon, green
+- *"Report submitted. We'll review this within 24 hours."*
+- **"Close"** button
+
+---
+
+## 3.6 — History Empty State
+
+If the user has never made a call, the entire History tab shows:
+
+Centered content, max-width 400px:
+- Large illustration: two speech bubbles (same style as landing page) with a `?` in each, 120px wide, `#2A2A4E` with `#FF6B2C33` accents
+- Title: **"No history yet"** — Syne Bold, 24px, white
+- Subtitle: *"Once you start roasting, every call will be logged here. Complete with duration, ratings, and bragging rights."* — Inter 16px, `#6B6B85`
+- CTA: **"Make your first call"** — filled orange button. Navigates to Home tab.
+
+---
+
+---
+
+# PART 4: ACCOUNT TAB
+
+---
+
+## 4.1 — Account Page Layout
+
+The Account tab is a vertically scrolling page with distinct sections separated by generous spacing (48px between sections on desktop, 32px on mobile).
+
+**Page Header:**
+**"Account"** — Syne Bold, 28px, white.
+Subtitle: *"Your profile, your plan, your rules."* — Inter 16px, `#6B6B85`.
+
+---
+
+## 4.2 — Profile Section
+
+**Section Card:**
+- Background: `#1C1C3A`
+- Border: 1px `#2A2A4E`
+- Border-radius: 20px
+- Padding: 32px
+
+**Section Title:** **"Profile"** — Syne Bold, 20px, white. Positioned at the top of the card.
+
+**Content — Two areas:**
+
+**Left — Avatar & Name:**
+
+**Avatar:** 72px circle, same style as sidebar (first letter on `#FF6B2C25` background, letter in `#FF6B2C`, Syne Bold 28px).
+
+Next to avatar (or below on mobile):
+- **Display Name:** Inter Semibold, 18px, white. E.g., "RoastMaster_42"
+- **Email:** Inter Regular, 14px, `#6B6B85`. E.g., "user@email.com" (partially masked: "u***@email.com")
+- **Member Since:** JetBrains Mono 12px, `#6B6B85`. "Member since Dec 2024"
+
+**Right — Edit Button:**
+**"Edit Profile"** — ghost button, white border, white text, Inter Medium 14px, 40px height. Hover: orange border and text.
+
+---
+
+### Edit Profile Inline Expansion
+
+Clicking "Edit Profile" smoothly expands the card (accordion) to reveal editable fields. The "Edit Profile" button transforms to **"Cancel"** (text link, `#6B6B85`).
+
+**Editable Fields:**
+
+**Display Name:**
+- Same input field styling as auth forms
+- Pre-filled with current name
+- Label: "Display name"
+- Helper: *"This is how you appear to other ragers"*
+- 20 character max
+
+**Email:**
+- Same input styling
+- Pre-filled (full email visible in edit mode)
+- Label: "Email address"
+- Changing email triggers a re-verification flow (sends code to new email)
+
+**Password:**
+- Not a pre-filled field. Instead, a link/button: **"Change password"** — Inter 14px, `#FF6B2C`
+- Clicking opens inline fields:
+  - "Current password" — password input
+  - "New password" — password input with strength indicator (same as sign-up)
+  - "Confirm new password" — password input
+
+**Save Button:**
+**"Save Changes"** — filled orange button, 48px height. Appears at the bottom of the expanded area.
+
+**Success State:** After save:
+- Button briefly shows "Saved ✓" in green
+- The card collapses back to the non-editing view with updated info
+- A toast notification appears (see Section 4.8)
+
+---
+
+## 4.3 — Subscription / Plan Section
+
+**Section Card:**
+- Same card styling as profile section
+- If user is on PRO: border changes to 2px `#FF6B2C` (same premium treatment as pricing card on landing page)
+
+**Section Title:** **"Subscription"** — Syne Bold, 20px, white.
+
+---
+
+### 4.3.1 — Free Plan View
+
+**Current Plan Display:**
+
+A horizontal row (or stacked on mobile):
+
+**Left:**
+- Plan badge: `"FREE"` — JetBrains Mono 12px, `#6B6B85`, background `#2A2A4E`, pill-shaped, padding 4px 12px
+- Plan name: **"Venter"** — Syne Bold, 24px, white
+- Price: `"$0/month"` — Inter 16px, `#6B6B85`
+
+**Right:**
+- **"Upgrade to Rager"** — filled orange button, Inter Semibold 15px
+
+Below the plan display, a divider `#2A2A4E`.
+
+**Your Limits:**
+A list of the user's current plan features with usage stats:
+
+| Feature | Limit | Current Usage | Visual |
+|---|---|---|---|
+| Daily Calls | Unlimited | 3 used today | Counter in `#B8B8CC` |
+| Call Duration | 5 min max | — | Text in `#6B6B85` |
+| Matching | Random only | — | Text in `#6B6B85` |
+| Rematch | 🔒 Pro only | — | Locked, `#6B6B85` |
+| Priority Queue | 🔒 Pro only | — | Locked, `#6B6B85` |
+| Rage Stats | 🔒 Pro only | — | Locked, `#6B6B85` |
+
+Each row:
+- Left: feature name, Inter Regular 14px, `#B8B8CC`
+- Right: status/value. Locked items show a 🔒 icon in `#6B6B85` and the text "Pro only" in `#6B6B85`
+- Rows separated by 1px `#2A2A4E` lines
+- Row height: 48px, vertically centered
+
+**Upgrade Prompt Banner:**
+Below the limits list, 24px gap. A full-width banner:
+- Background: gradient from `#FF6B2C10` to `#7B5CFF10` (very subtle warm-to-cool tint)
+- Border: 1px `#FF6B2C33`
+- Border-radius: 16px
+- Padding: 24px
+
+Content:
+- Left (70%): **"Unlock the full experience"** — Syne Bold, 18px, white. Below: *"Longer calls. Rematches. Priority queue. Rage Stats. All for $4.99/mo."* — Inter 14px, `#B8B8CC`
+- Right (30%): **"Go Pro"** — filled orange button, centered vertically. Box-shadow glow.
+
+Clicking "Go Pro" or "Upgrade to Rager" opens the Upgrade Modal (same as Section 2.3.4) OR navigates to a dedicated checkout page.
+
+---
+
+### 4.3.2 — Pro Plan View
+
+**Current Plan Display:**
+
+**Left:**
+- Plan badge: `"PRO"` — JetBrains Mono 12px, `#FF6B2C`, background `#FF6B2C25`, pill-shaped
+- Plan name: **"Rager"** — Syne Bold, 24px, white
+- Price: `"$4.99/month"` — Inter 16px, `#B8B8CC`
+
+**Right:**
+- **"Manage Subscription"** — ghost button, white border/text
+
+Below the plan display:
+
+**Billing Details:**
+| Label | Value |
+|---|---|
+| Status | `"Active"` — green text `#00E5A0` with green dot |
+| Next billing date | "January 15, 2025" |
+| Payment method | "Visa ····4242" with a small Visa icon |
+| Member since | "December 12, 2024" |
+
+Styled as a two-column key-value list. Labels: JetBrains Mono 11px, `#6B6B85`, uppercase. Values: Inter Regular, 14px, `#B8B8CC`.
+
+**Your Features (Unlocked):**
+
+Same list as free plan but everything is unlocked:
+| Feature | Status |
+|---|---|
+| Daily Calls | `Unlimited ✓` in `#00E5A0` |
+| Call Duration | `30 min max ✓` |
+| Matching | `Random + Priority ✓` |
+| Rematch | `Available ✓` |
+| Rage Stats | `Available ✓` |
+| New Features | `Early access ✓` |
+
+Each `✓` is in `#00E5A0`.
+
+---
+
+### 4.3.3 — Manage Subscription Panel (Pro Users)
+
+Clicking "Manage Subscription" expands the card (or opens a sub-section):
+
+**Options:**
+
+1. **Update Payment Method**
+   - Click opens inline form with card input fields:
+   - Card number input (masked, 16 digits with auto-spacing)
+   - Expiry (MM/YY) and CVV side by side
+   - "Update Card" — orange button
+   - All inputs use same styling as auth form inputs
+   - Integration note: use Stripe Elements or similar for PCI compliance — style the iframe to match the design system
+
+2. **View Billing History**
+   - A compact table / list:
+   - Columns: Date · Amount · Status · Invoice
+   - Rows: "Dec 15, 2024 · $4.99 · Paid ✓ · [Download PDF]"
+   - "Download PDF" is a link in `#FF6B2C`
+   - Table uses `#2A2A4E` row dividers, no background alternation
+   - Max 6 rows shown, "View all" link for more
+
+3. **Cancel Subscription**
+   - A text link at the bottom: **"Cancel subscription"** — Inter 14px, `#FF3D3D`
+   - Clicking opens a cancellation flow (see Section 4.3.4)
+
+---
+
+### 4.3.4 — Cancel Subscription Flow
+
+**Step 1 — Confirmation Modal:**
+
+Modal with same dark styling. Border: 2px `#FF3D3D` (red instead of orange — signals danger).
+
+**Title:** **"Are you sure?"** — Syne Bold, 24px, white.
+
+**Subtitle:** *"If you cancel, you'll lose access to these features at the end of your billing period:"*
+
+**Features being lost — with red ✗ icons:**
+- ✗ Extended call duration (30 min)
+- ✗ Rematch capability
+- ✗ Priority queue matching
+- ✗ Rage Stats
+- ✗ Early access to features
+
+Each ✗ in `#FF3D3D`. Text in `#B8B8CC`.
+
+**Retention Offer (Optional but recommended):**
+A highlight box:
+- Background: `#FF6B2C15`
+- Border: 1px `#FF6B2C33`
+- Border-radius: 12px
+- Padding: 16px
+- Content: **"What if we gave you 50% off?"** — Syne Bold 16px, white. Below: *"$2.49/mo for the next 3 months. Same features. Half the price."* — Inter 14px, `#B8B8CC`.
+- Button: **"Keep Pro at $2.49/mo"** — filled orange button
+
+**Below the retention offer:**
+
+**Two buttons:**
+- **"Keep my subscription"** — filled orange button. Dismisses modal.
+- **"Cancel anyway"** — text link, `#FF3D3D`, Inter 14px. Proceeds to Step 2.
+
+---
+
+**Step 2 — Reason Selection:**
+
+Modal content transitions:
+
+**Title:** **"Help us understand"**
+**Subtitle:** *"Why are you canceling? (Optional but helpful)"*
+
+**Radio options:**
+- ○ Too expensive
+- ○ Not using it enough
+- ○ Don't like the experience
+- ○ Found an alternative
+- ○ Technical issues
+- ○ Other
+
+**Optional text area:** *"Anything else you want to tell us?"*
+
+**Button:** **"Confirm Cancellation"** — filled red (`#FF3D3D`) button, white text.
+
+---
+
+**Step 3 — Cancellation Confirmed:**
+
+Modal content transitions:
+
+- ✓ Checkmark icon in `#B8B8CC` (not green — this isn't a happy moment)
+- **"Subscription canceled"** — Syne Bold, 22px, white
+- *"You'll keep Pro access until January 15, 2025. After that, you'll revert to the free Venter plan."*
+- **"Close"** — ghost button
+
+After dismissal: the subscription card updates to show:
+- Status: `"Canceling — active until Jan 15, 2025"` in `#FF8C42` (amber warning color)
+- A **"Reactivate"** button appears in orange — clicking it cancels the cancellation (re-subscribes).
+
+---
+
+## 4.4 — Language / Caller Preferences Section
+
+**Section Card:**
+
+**Section Title:** **"Caller Preferences"** — Syne Bold, 20px, white.
+
+**Subtitle:** *"Customize your roasting experience."* — Inter Regular, 15px, `#6B6B85`.
+
+Below, 24px gap. Two settings:
+
+---
+
+### 4.4.1 — Preferred Language
+
+**Setting Row:**
+- Left label: **"Preferred language"** — Inter Medium, 15px, white.
+- Left description: *"We'll try to match you with speakers of this language"* — Inter Regular, 13px, `#6B6B85`.
+- Right: Dropdown selector.
+
+**Dropdown Styling:**
+
+**Trigger/Button:**
+- Width: 220px (desktop), full-width (mobile)
+- Height: 48px
+- Background: `#13132B`
+- Border: 1.5px `#2A2A4E`
+- Border-radius: 12px
+- Padding: 0 16px
+- Font: Inter Regular, 15px, `#FFFFFF`
+- Right side: chevron-down icon, `#6B6B85`, 16px
+- Hover: border `#3A3A5E`
+- Focus/Open: border `#FF6B2C`, box-shadow orange glow
+
+**Currently selected:** Displayed in the trigger. E.g., "🇺🇸 English (US)"
+
+**Dropdown Menu (Open State):**
+- Position: absolute, below the trigger, aligned left
+- Width: same as trigger (or wider to accommodate long names)
+- Max-height: 280px (scrollable if more options)
+- Background: `#1C1C3A`
+- Border: 1px `#2A2A4E`
+- Border-radius: 14px
+- Box-shadow: `0 12px 40px rgba(0,0,0,0.5)`
+- Padding: 8px
+- Overflow-y: auto with custom scrollbar (thin, `#2A2A4E` track, `#6B6B85` thumb, border-radius 2px)
+
+**Search within dropdown:** At the top of the menu, a search input:
+- Same input styling, but smaller (40px height, 13px font)
+- Placeholder: *"Search languages..."*
+- Filters the list in real-time as user types
+
+**Menu Items:**
+Each language option:
+- Height: 44px
+- Padding: 0 14px
+- Border-radius: 10px
+- Display: flex, align-items: center, gap: 12px
+- Font: Inter Regular, 14px, `#B8B8CC`
+- Hover: background `#2A2A4E`, text white
+- Selected: background `#FF6B2C15`, text `#FF6B2C`, checkmark icon on the right
+
+**Language list:** (flag emoji + name)
+```
+🇺🇸 English (US)
+🇬🇧 English (UK)
+🇪🇸 Spanish
+🇲🇽 Spanish (Latin America)
+🇫🇷 French
+🇩🇪 German
+🇮🇹 Italian
+🇵🇹 Portuguese
+🇧🇷 Portuguese (Brazil)
+🇯🇵 Japanese
+🇰🇷 Korean
+🇨🇳 Chinese (Mandarin)
+🇮🇳 Hindi
+🇸🇦 Arabic
+🇷🇺 Russian
+🇹🇷 Turkish
+🇳🇱 Dutch
+🇸🇪 Swedish
+🇵🇱 Polish
+🇹🇭 Thai
+🇻🇳 Vietnamese
+🌐 Any language (surprise me!)
+```
+
+The last option ("Any language") has a special treatment: text in `#7B5CFF`, with a small `"ADVENTUROUS"` badge next to it.
+
+**After selecting:** The dropdown closes. The trigger updates to show the new selection. A toast notification appears: *"Language preference updated"* (see Section 4.8).
+
+**Important Note:** Display a small info callout below the dropdown:
+- Icon: ℹ️ info circle, `#6B6B85`, 16px
+- Text: *"Language matching is best-effort. If no match is found in your preferred language, you may be matched with any available speaker."*
+- Inter 12px, `#6B6B85`
+
+---
+
+### 4.4.2 — Match Preferences
+
+**Additional Preference Settings (within same card):**
+
+**Setting: Call Duration Preference**
+- Label: **"Default call length"**
+- Description: *"Choose your default session length"*
+- Input: Segmented control (horizontal toggle)
+
+**Segmented Control:**
+- Container: background `#13132B`, border-radius 12px, padding 4px, height 44px
+- Three segments: **"3 min"** · **"5 min"** · **"10 min"**
+- Each segment: flex 1, border-radius 10px, Inter Medium 13px, centered
+- Inactive: transparent background, `#6B6B85` text
+- Active: `#FF6B2C` background, `#0D0D1A` text, box-shadow
+- The 10 min option: if FREE user, shows a 🔒 and is non-selectable. Tooltip on hover: *"Upgrade to Pro for extended calls"*
+
+**Setting: Auto-Rematch**
+(Pro users only — hidden for free users, or shown with lock)
+- Label: **"Auto-rematch"**
+- Description: *"Automatically offer a rematch if both parties rate 4+ flames"*
+- Toggle switch (see toggle design below)
+
+**Toggle Switch Design:**
+- Width: 48px, Height: 26px
+- Border-radius: 13px (fully rounded)
+- OFF state: background `#2A2A4E`, circle handle (22px, white) on the left
+- ON state: background `#FF6B2C`, circle handle slides to the right
+- Transition: 200ms ease. The handle has a subtle shadow.
+- Hover: OFF background lightens to `#3A3A5E`
+
+---
+
+## 4.5 — Notification Preferences
+
+**Section Card:**
+
+**Section Title:** **"Notifications"** — Syne Bold, 20px, white.
+
+Three toggle rows:
+
+| Setting | Description | Default |
+|---|---|---|
+| **Push notifications** | *"Get notified when the queue is hot"* | ON |
+| **Email updates** | *"Product updates and new features"* | ON |
+| **Marketing emails** | *"Promotions and special offers"* | OFF |
+
+Each row:
+- Padding: 16px 0
+- Divider `#2A2A4E` between rows
+- Left: label (Inter Medium, 15px, white) and description (Inter Regular, 13px, `#6B6B85`)
+- Right: toggle switch (same design as above)
+
+---
+
+## 4.6 — Danger Zone (Logout & Delete Account)
+
+**This section is visually separated and treated with CAUTION.**
+
+**Section Card:**
+- Background: `#1C1C3A` (same as other cards)
+- BUT: border is 1px `#FF3D3D33` (red-tinted border — subtle but signals danger)
+- Border-radius: 20px
+- Padding: 32px
+
+**Section Title:** **"Danger Zone"** — Syne Bold, 20px, `#FF3D3D`.
+
+---
+
+### 4.6.1 — Log Out
+
+**Row:**
+- Left: **"Log out"** — Inter Medium, 16px, white.
+  Description: *"Sign out of your RageRoom account on this device"* — Inter Regular, 13px, `#6B6B85`.
+- Right: **"Log out"** — ghost button, `#FF3D3D` border, `#FF3D3D` text, Inter Medium 14px, 40px height, border-radius 10px.
+  Hover: background `#FF3D3D15`, border stays red.
+
+**Click Behavior:**
+No modal confirmation needed for logout (it's non-destructive, easily reversible).
+On click:
+1. Button shows loading spinner (small, red, 1 second)
+2. Session is cleared
+3. Redirect to landing page with a toast: *"You've been logged out. Rage again soon."*
+
+The redirect uses the same branded transition as the auth-to-dashboard transition (but reversed): content fades, wordmark appears centered, then landing page loads.
+
+---
+
+### 4.6.2 — Delete Account
+
+**Row (below logout, separated by divider):**
+- Left: **"Delete account"** — Inter Medium, 16px, `#FF3D3D`.
+  Description: *"Permanently delete your account and all associated data. This action cannot be undone."* — Inter Regular, 13px, `#6B6B85`.
+- Right: **"Delete Account"** — ghost button, `#FF3D3D` border, `#FF3D3D` text.
+
+---
+
+### Delete Account Confirmation Flow
+
+**This is a multi-step destructive action. It needs to feel serious.**
+
+---
+
+**Step 1 — First Modal (Warning):**
+
+Modal:
+- Border: 2px `#FF3D3D`
+- Background: `#1C1C3A`
+- Max-width: 480px
+
+**Icon:** Large warning triangle, 48px, `#FF3D3D`, centered.
+
+**Title:** **"Delete your account?"** — Syne Bold, 24px, white.
+
+**Warning Text:** Inter Regular, 16px, `#B8B8CC`:
+*"This will permanently delete:"*
+
+**Deletion list — with red ✗ icons:**
+- ✗ Your account and profile
+- ✗ All call history and ratings
+- ✗ Your subscription (if active — no refunds)
+- ✗ Any matched connections
+- ✗ All preferences and settings
+
+Each ✗ in `#FF3D3D`. Text in `#B8B8CC`.
+
+**Red alert banner:**
+- Background: `#FF3D3D15`
+- Border: 1px `#FF3D3D33`
+- Border-radius: 10px
+- Padding: 16px
+- Icon: ⚠️ `#FF3D3D`
+- Text: **"This action is irreversible. All your data will be permanently erased."** — Inter Semibold, 14px, `#FF3D3D`
+
+**Buttons:**
+- **"Cancel"** — filled button, `#2A2A4E` background, white text. Prominent. This is the SAFE choice.
+- **"Continue with deletion"** — text link below, `#FF3D3D`, Inter 14px. Intentionally less prominent to discourage casual clicking.
+
+---
+
+**Step 2 — Confirmation Input:**
+
+Modal transitions to step 2:
+
+**Title:** **"Type to confirm"**
+
+**Instruction:** *"To confirm deletion, type* **DELETE** *below:"*
+
+The word "DELETE" is in `#FF3D3D`, bold, monospaced.
+
+**Input Field:**
+- Same styling as other inputs but border `#FF3D3D33`
+- Placeholder: `"Type DELETE to confirm"`
+- The input validates in real-time — the delete button only becomes active when the user types exactly "DELETE" (case-insensitive)
+
+**Buttons:**
+- **"Cancel"** — ghost button, white
+- **"Permanently Delete Account"** — filled `#FF3D3D` button, white text. **Disabled** until "DELETE" is typed. Disabled state: `#FF3D3D` at 30% opacity, cursor `not-allowed`.
+
+---
+
+**Step 3 — Processing & Farewell:**
+
+After clicking the delete button:
+
+1. Button shows loading spinner (red)
+2. Modal content transitions:
+   - All previous content fades out
+   - A simple, quiet farewell screen appears:
+   - Icon: A broken heart or a fading flame (custom SVG), 48px, `#6B6B85`
+   - Title: **"Account deleted"** — Syne Bold, 22px, `#B8B8CC`
+   - Subtitle: *"Your data has been permanently removed. We're sorry to see you go."*
+   - Small text: *"If you ever want to come back, you're always welcome. Just sign up again."*
+   - Button: **"Return to homepage"** — ghost button, `#6B6B85` border/text
+3. Clicking the button redirects to the landing page. The session is fully cleared.
+
+---
+
+## 4.7 — App Version / Debug Info
+
+At the very bottom of the Account page, below the Danger Zone card, with generous spacing (48px):
+
+A single line of text, centered:
+*"RageRoom v1.0.0 · Made with frustration and love"*
+— JetBrains Mono 11px, `#6B6B85`.
+
+Below it: *"[Report a bug] · [Give feedback]"* — same font, `#FF6B2C` links.
+
+---
+
+## 4.8 — Toast Notification System (Global)
+
+**Used across all dashboard pages for confirmations, errors, and status updates.**
+
+**Toast Container:**
+- Position: fixed, top-right (desktop) or top-center (mobile)
+- Offset: 24px from top, 24px from right (desktop)
+- z-index: 9999
+- Multiple toasts stack vertically with 8px gap, newest on top
+
+**Individual Toast:**
+- Width: 360px desktop, calc(100% - 48px) mobile
+- Background: `#1C1C3A`
+- Border: 1px `#2A2A4E`
+- Border-radius: 14px
+- Box-shadow: `0 12px 40px rgba(0,0,0,0.4)`
+- Padding: 16px 20px
+- Display: flex, align-items: center, gap: 14px
+
+**Toast Variants:**
+
+| Type | Left Icon | Left Border Accent | Example |
+|---|---|---|---|
+| **Success** | ✅ circle check, `#00E5A0` | 3px left border `#00E5A0` | "Settings saved successfully" |
+| **Error** | ❌ circle X, `#FF3D3D` | 3px left border `#FF3D3D` | "Failed to update. Try again." |
+| **Info** | ℹ️ info, `#7B5CFF` | 3px left border `#7B5CFF` | "Language preference updated" |
+| **Warning** | ⚠️ triangle, `#FF8C42` | 3px left border `#FF8C42` | "You have 1 free call remaining today" |
+
+**Toast Content:**
+- Title: Inter Semibold, 14px, white. E.g., "Settings saved"
+- Description (optional): Inter Regular, 13px, `#B8B8CC`. E.g., "Your language preference has been updated."
+- Close button: right side, `×`, 16px, `#6B6B85`, hover `#FFFFFF`
+
+**Toast Animation:**
+- Enter: slides in from right `translateX(100%) → translateX(0)`, `opacity 0 → 1`, 300ms ease
+- Auto-dismiss: after 4 seconds, slides back out and fades
+- Manual dismiss: clicking × triggers the exit animation immediately
+- A thin progress bar at the bottom of the toast (2px, accent color matching the type) counts down the auto-dismiss timer, shrinking from full width to 0.
+
+---
+
+---
+
+# PART 5: ACTIVE CALL SCREEN (In-Call UI)
+
+---
+
+## 5.1 — Call Initiation Flow
+
+When the user successfully initiates a call (presses the call button and has access):
+
+**Phase 1 — Queue (0-30 seconds typically):**
+
+The dashboard content is replaced (or overlaid) by a full-screen call interface.
+
+**Transition:** The call button's rings expand outward to fill the screen (a scaling animation), transitioning from the dashboard to the call screen. Think of it as the button "taking over."
+
+**Queue Screen:**
+
+Full viewport. Background: `#0D0D1A` with a large centered radial gradient glow in `#FF6B2C08`.
+
+**Center content:**
+
+1. **Pulsing animation:** A large ring animation (same style as the call button rings but bigger — 300px+ diameter). Three concentric rings pulsing outward slowly. Conveys "searching."
+
+2. **Status text:** Syne Bold, 24px, white:
+   **"Finding your sparring partner..."**
+
+3. **Queue position:** JetBrains Mono 14px, `#B8B8CC`:
+   *"Position in queue: 3"* — the number updates in real-time with the slot-machine animation.
+
+4. **Wait timer:** A counting-up timer below: `"00:08"` — JetBrains Mono 18px, `#6B6B85`. Starts from 00:00 when queue is entered.
+
+5. **Cancel button:** At the bottom, a ghost button: **"Leave queue"** — `#FF3D3D` text, `#FF3D3D` border, Inter Medium 14px. Hover: background `#FF3D3D15`. Clicking returns to dashboard.
+
+**Phase 2 — Matched (Transition):**
+
+When a partner is found:
+
+1. The pulsing rings speed up briefly then "lock" — they stop pulsing and glow brighter
+2. Status text changes: **"Partner found! 🔥"** — with a brief flash/pulse of the text
+3. A 3-second countdown appears: **"3... 2... 1..."** — Clash Display, 64px, `#FF6B2C`, each number fading in and out
+4. Sound effect (optional): a subtle "connecting" tone
+
+**Phase 3 — Active Call:**
+
+---
+
+## 5.2 — Active Call Screen
+
+**Full viewport. No sidebar, no navigation bars. This is an immersive experience.**
+
+Background: `#0D0D1A`
+
+**Layout — Centered, vertical stack:**
+
+### Top Bar
+- Height: 48px
+- Width: 100%
+- Padding: 0 24px
+- Display: flex, justify-content: space-between, align-items: center
+
+Left: **"LIVE"** badge — same as the call preview on the landing page. Pulsing red dot + "LIVE CALL" text. JetBrains Mono 12px, `#FF3D3D`.
+
+Right: **Timer** — counting down from 5:00 (free) or 30:00 (pro). Clash Display, 24px, white. When under 60 seconds: color transitions to `#FF3D3D` and subtly pulses. When time's up: the call auto-ends with a brief notification.
+
+### Center — Participants
+
+Two participant circles side by side (or stacked on mobile), centered on screen.
+
+**Your Circle (Left):**
+- 120px diameter circle
+- Border: 3px `#FF6B2C`
+- Background: `#1C1C3A`
+- Inside: your first letter, Syne Bold 36px, `#FF6B2C`
+- Below: **"You"** — Inter Medium 14px, white
+- Audio visualization: 4-5 thin bars (3px width) extending outward from the bottom of the circle, heights oscillating based on microphone input level. Colors: `#FF6B2C`.
+- When muted: bars are flat (2px height, `#2A2A4E`). A small 🔇 icon overlays the bottom-right of the circle.
+
+**Partner Circle (Right):**
+- Same size and structure
+- Border: 3px `#7B5CFF` (electric violet — differentiates them from you)
+- Inside: "?" in Syne Bold 36px, `#7B5CFF`
+- Below: **"Stranger #4821"** — Inter Medium 14px, white
+- Audio bars: `#7B5CFF`
+
+**Between the two circles:** A small lightning bolt icon, `#FF6B2C`, 24px. With a subtle pulse when either person is speaking.
+
+### Bottom Controls Bar
+
+Fixed at the bottom, centered. 80px from the bottom edge of the screen.
+
+**Three circular action buttons** in a horizontal row, centered, with 24px gap:
+
+**1. Mute Toggle (Left)**
+- 64px circle
+- Background: `#1C1C3A`
+- Border: 1.5px `#2A2A4E`
+- Icon: microphone, 28px, white
+- Hover: background `#2A2A4E`
+- Active (muted): background `#FF3D3D`, icon changes to mic-slash, border none
+
+**2. End Call (Center)**
+- 72px circle (larger than others — primary action)
+- Background: `#FF3D3D`
+- Icon: phone-down, 32px, white
+- Box-shadow: `0 4px 20px rgba(255,61,61,0.3)`
+- Hover: background `#CC2B2B`, shadow intensifies
+- Click: triggers the call end flow (see Phase 4)
+
+**3. Fire Rating (Right)** — Rate the call IN REAL-TIME
+- 64px circle
+- Background: `#1C1C3A`
+- Border: 1.5px `#2A2A4E`
+- Icon: 🔥 flame, 28px, `#FF6B2C`
+- Tapping sends a "fire" reaction to the other person
+- On tap: brief burst animation (flame icon scales up, a small "🔥" emoji floats up and fades), the border briefly glows orange
+- Multiple taps allowed — it's like a "hype" button
+
+**Phase 4 — Call End:**
+
+When the call ends (timer runs out, or either party hangs up):
+
+1. The audio disconnects immediately
+2. The participant circles fade to `#6B6B85` borders
+3. A brief "Call ended" overlay fades in over the center:
+   - **"Call ended"** — Syne Bold, 24px, white
+   - Duration: **"4:32"** — Clash Display, 32px, `#FF6B2C`
+
+4. After 1.5 seconds, the screen transitions to the **Post-Call Screen**
+
+---
+
+## 5.3 — Post-Call Screen
+
+**Full viewport. Centered content.**
+
+Background: `#0D0D1A` with a warm ambient glow (radial gradient, `#FF6B2C06`).
+
+**Title:** **"How was that roast?"** — Syne Bold, 28px, white.
+
+**Rating Interface:**
+Five large flame icons, horizontally centered, 48px each, 16px gap.
+Same interaction as the history rating — hover lights up flames, click selects.
+
+Dynamic rating text below (same witty messages as history section but bigger — Inter 18px, `#B8B8CC`, italic).
+
+**Quick Feedback Tags (Optional — below rating):**
+A horizontal row of selectable chips:
+
+`"Hilarious"` · `"Savage"` · `"Therapeutic"` · `"Awkward"` · `"Too short"` · `"Need rematch"`
+
+Each chip: pill-shaped, `#1C1C3A` background, `#2A2A4E` border, Inter 13px, `#B8B8CC`.
+Selected: `#FF6B2C25` background, `#FF6B2C` border, `#FF6B2C` text.
+Multiple selections allowed.
+
+**Action Buttons (below):**
+
+- **"Find another partner"** — filled orange button, large (56px height). Puts user back in queue immediately.
+- **"Request rematch"** — ghost button (white border/text). If FREE: lock icon + tooltip → upgrade modal. If PRO: sends rematch request.
+- **"Back to dashboard"** — text link, Inter 14px, `#6B6B85`.
+
+**Skip option:** In the top-right corner: **"Skip"** — Inter 14px, `#6B6B85`. Hover: `#B8B8CC`. Allows user to skip rating and go directly to dashboard. The call is still logged in history (unrated).
+
+---
+
+---
+
+# PART 6: GLOBAL STATES & EDGE CASES
+
+---
+
+## 6.1 — Loading States
+
+All loading states follow a consistent pattern:
+
+**Content loading (fetching data):**
+Skeleton screens — NOT spinners. Each content area that's loading shows placeholder elements:
+- Rectangles with rounded corners (same border-radius as the content they'll replace)
+- Background: `#2A2A4E`
+- A shimmer animation: a gradient highlight (`#3A3A5E`) sweeps left-to-right across the skeleton, creating a subtle "loading" visual
+- Shimmer: `background-size: 200% 100%`, `animation: shimmer 1.5s infinite`, `linear-gradient(90deg, #2A2A4E 25%, #3A3A5E 50%, #2A2A4E 75%)`
+
+**Button loading:** Small spinner (20px circle, 2px arc, white) replaces button text. Button is disabled.
+
+**Page transitions:** Branded wordmark transition (as described in auth-to-dashboard flow).
+
+---
+
+## 6.2 — Error States
+
+**Connection error (can't reach server):**
+A full-width banner at the top of the content area:
+- Background: `#FF3D3D15`
+- Border-bottom: 1px `#FF3D3D33`
+- Padding: 12px 24px
+- Icon: ⚠️ `#FF3D3D`, 16px
+- Text: *"Connection lost. Trying to reconnect..."* — Inter 14px, `#FF3D3D`
+- Right: **"Retry"** — Inter 14px, `#FF3D3D`, clickable
+- Dismissible with ×
+
+**404 / Not Found:**
+Full page, centered:
+- Large "404" — Clash Display, 96px, `#FF6B2C`
+- Title: **"This page got roasted"** — Syne Bold, 24px, white
+- Subtitle: *"It doesn't exist. Just like your opponent's self-esteem."* — Inter 16px, `#6B6B85`
+- CTA: **"Back to dashboard"** — filled orange button
+
+**Empty States:** (Covered per-section above — history empty, no calls, etc.)
+
+---
+
+## 6.3 — Session Expiry
+
+If the user's session expires while they're on the dashboard:
+
+1. A modal appears (cannot be dismissed by clicking backdrop):
+   - Title: **"Session expired"**
+   - Subtitle: *"You've been logged out for security. Please log in again."*
+   - Button: **"Log in"** — orange filled. Opens the auth modal/flow.
+
+---
+
+## 6.4 — Responsive Summary
+
+| Screen | Auth | Dashboard Nav | Call Button | History | Account |
+|---|---|---|---|---|---|
+| **Desktop (≥1024)** | Modal overlay | Left sidebar, 260px | In card, centered | Cards with inline expand | Full sections, stacked |
+| **Tablet (768-1023)** | Modal overlay | Icon sidebar, 72px | In card, full content width | Cards, same | Same as desktop, narrower |
+| **Mobile (<768)** | Full-screen page | Bottom tab bar, 64px | Full-width card, prominent | Cards stack, full width | Cards stack, full width |
+
+---
+
+## 6.5 — Accessibility Notes
+
+- All interactive elements have visible focus states (orange outline `2px solid #FF6B2C` with `offset 2px`)
+- Color is never the ONLY indicator — icons, text, and patterns supplement color coding
+- All images/icons have `aria-label` attributes
+- Modals trap focus within them when open
+- `prefers-reduced-motion`: disable all pulse animations, floating particles, transition animations. Elements appear instantly instead.
+- `prefers-color-scheme: light`: NOT supported in v1 (the app is dark-mode-only by design — but noted for future)
+- Minimum contrast ratios: `#B8B8CC` on `#0D0D1A` = ~9.2:1 (AAA). `#6B6B85` on `#0D0D1A` = ~4.3:1 (AA for small text — meets minimum). `#FF6B2C` on `#0D0D1A` = ~5.1:1 (AA).
+- Skip-to-content link hidden visually but accessible via keyboard
+
+---
+
+## 6.6 — URL Routing Structure
+
+```
+/                       → Landing page (unauthenticated)
+/login                  → Auth page, login tab active
+/signup                 → Auth page, signup tab active
+/forgot-password        → Forgot password flow
+/reset-password?token=x → Password reset page
+/verify-email?code=x    → Email verification (if link-based)
+/dashboard              → Dashboard home (authenticated)
+/dashboard/history      → Call history
+/dashboard/account      → Account settings
+/call                   → Active call screen (during a call)
+/call/post              → Post-call rating screen
+```
+
+Unauthenticated users hitting any `/dashboard/*` route are redirected to `/login` with a `?redirect=` parameter so they return to the right page after auth.
+
+---
+
+## 6.7 — Local Storage & State Persistence
+
+| Key | Value | Purpose |
+|---|---|---|
+| `rr_auth_token` | JWT string | Authentication |
+| `rr_user` | JSON (name, email, plan) | Quick display without API call |
+| `rr_language_pref` | Language code | Caller preference |
+| `rr_call_duration_pref` | "3" / "5" / "10" | Default call length |
+| `rr_theme` | "dark" (only option v1) | Future-proofing |
+| `rr_last_seen_queue` | Timestamp | For FOMO notifications |
+
+---
+
+---
+
+# PART 7: ANIMATION & INTERACTION CHOREOGRAPHY SUMMARY
+
+| Element | Animation | Duration | Trigger |
+|---|---|---|---|
+| Auth modal entrance | slideUp + fadeIn | 400ms | CTA click |
+| Tab switch (auth) | Active pill slides, content crossfade | 250ms | Tab click |
+| Input focus | Border color + glow shadow | 200ms | Focus |
+| Password strength bar | Width + color transition | 300ms | Keystroke |
+| OTP code auto-advance | Focus ring moves | Instant | Digit entered |
+| Auth → Dashboard transition | Branded loading screen | 2000ms | Auth success |
+| Sidebar nav item active | Background + accent bar | 200ms | Click |
+| Call button pulse rings | Scale + opacity loop | 3s per cycle | Always (in view) |
+| Call button hover | Scale up, glow intensifies | 200ms | Hover |
+| Call button press | Scale down-up (press), morph to pill | 300ms | Click |
+| Queue number update | Slot-machine roll | 400ms | Real-time data |
+| Toast notification | slideInRight + auto-dismiss | 300ms in, 4s hold, 300ms out | System event |
+| Card hover | translateY + border color + shadow | 300ms | Hover |
+| Accordion expand | Height reveal + content fadeIn | 300ms + 100ms delay | Click |
+| Flame rating hover | Scale up + glow | 150ms | Hover |
+| Flame rating select | Pulse burst | 200ms | Click |
+| Modal dismiss | fadeOut + slideDown | 250ms | Close/backdrop click |
+| Delete confirmation input | — | — | Keystroke validation |
+| Skeleton shimmer | Gradient sweep loop | 1500ms per sweep | Data loading |
+| Call screen transition | Button rings expand to fill viewport | 600ms | Call initiated |
+| Post-call screen | FadeIn from center | 400ms | Call ended |
+| Dropdown open | ScaleY from top + fadeIn | 200ms | Click |
+| Toggle switch | Handle slide + bg color | 200ms | Click |
+| Page scroll (dashboard) | Smooth scroll to sections | Variable | Nav click |
+
+---
+
+*End of front-end design prompt.*
+
